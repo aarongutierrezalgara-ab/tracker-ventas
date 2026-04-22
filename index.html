@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0c10">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Tracker Ventas</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0a0c10;
+  --surface:   #13161d;
+  --surface2:  #1a1e28;
+  --surface3:  #222736;
+  --border:    #2c3142;
+  --accent:    #4f8eff;
+  --accent-g:  #00d68f;
+  --danger:    #ff5470;
+  --warn:      #ffaa00;
+  --text:      #e6e9f4;
+  --muted:     #5a6180;
+  --dim:       #8892b0;
+  --r:         16px;
+  --rs:        10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  min-height: 100vh;
+  padding-bottom: 100px;
+  overflow-x: hidden;
+}
+
+/* ── Top bar ── */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(10,12,16,.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 18px 12px;
+  display: flex; align-items: center; gap: 12px;
+}
+.topbar::after {
+  content: '';
+  position: absolute; bottom: -1px; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-g));
+}
+.tb-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), #7b5fff);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.tb-info h1 { font-size: 16px; font-weight: 800; letter-spacing: -.2px; }
+.tb-info p  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.tb-right { margin-left: auto; text-align: right; }
+.tb-time  { font-size: 18px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tb-date  { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.tb-week  { font-size: 10px; color: var(--accent-g); margin-top: 1px; }
+
+/* ── Sections ── */
+main { padding: 16px 14px 0; display: flex; flex-direction: column; gap: 14px; }
+
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.section-head {
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 9px;
+}
+.sh-icon {
+  width: 28px; height: 28px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.ic-blue  { background: rgba(79,142,255,.15); }
+.ic-green { background: rgba(0,214,143,.15); }
+.ic-warn  { background: rgba(255,170,0,.15); }
+.ic-red   { background: rgba(255,84,112,.15); }
+
+.section-head h2 { font-size: 13px; font-weight: 700; letter-spacing: .1px; }
+.badge {
+  margin-left: auto;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10px; padding: 2px 8px;
+  border-radius: 20px; font-weight: 600;
+}
+.section-body { padding: 14px 16px; }
+
+/* ── Counters ── */
+.counters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.counter {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rs);
+  padding: 14px 10px;
+  text-align: center;
+}
+.counter .clabel { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; display: block; }
+.counter .cnum   { font-size: 40px; font-weight: 800; line-height: 1; margin-bottom: 10px; }
+.cnum.blue  { color: var(--accent); }
+.cnum.green { color: var(--accent-g); }
+.cbtn-row   { display: flex; gap: 6px; justify-content: center; }
+.cbtn {
+  width: 36px; height: 36px;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface3); color: var(--text);
+  font-size: 20px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .12s; user-select: none;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.cbtn:active { transform: scale(.9); }
+.cbtn.plus:active  { background: rgba(79,142,255,.2); border-color: var(--accent); color: var(--accent); }
+.cbtn.minus:active { background: rgba(255,84,112,.15); border-color: var(--danger); color: var(--danger); }
+
+/* ── Fields ── */
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .9px;
+  color: var(--muted); font-weight: 600;
+}
+.field input, .field textarea, .field select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rs);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color .15s;
+  width: 100%;
+  -webkit-appearance: none;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  border-color: var(--accent);
+}
+.field textarea { resize: none; min-height: 72px; }
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a6180' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+/* ── Toggle pair ── */
+.tog-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.tog {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rs);
+  padding: 11px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .15s;
+  font-size: 12px; font-weight: 600;
+  color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.tog .ti { font-size: 18px; }
+.tog.yes { background: rgba(0,214,143,.1); border-color: var(--accent-g); color: var(--accent-g); }
+.tog.no  { background: rgba(255,84,112,.08); border-color: var(--danger); color: var(--danger); }
+
+/* ── Contact cards ── */
+.contact-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.cc {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rs);
+  padding: 12px 14px;
+  animation: fadeUp .2s ease;
+}
+@keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+.cc-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.cc-name { font-size: 14px; font-weight: 700; }
+.cc-biz  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.cc-del  { background: none; border: none; color: var(--muted); font-size: 16px; padding: 0 4px; cursor: pointer; line-height: 1; }
+.cc-del:active { color: var(--danger); }
+.cc-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.cc-chip {
+  font-size: 11px; color: var(--dim);
+  display: flex; align-items: center; gap: 4px;
+}
+.cc-chip.green { color: var(--accent-g); }
+.cc-chip.full  { flex-basis: 100%; }
+
+/* ── Add contact btn ── */
+.btn-add {
+  width: 100%;
+  background: transparent;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--rs);
+  color: var(--muted);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px; font-weight: 600;
+  padding: 13px;
+  cursor: pointer;
+  transition: all .15s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-add:active { border-color: var(--accent); color: var(--accent); background: rgba(79,142,255,.05); }
+
+/* ── Drawer modal ── */
+.drawer-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.65);
+  z-index: 200; align-items: flex-end;
+}
+.drawer-overlay.open { display: flex; }
+.drawer {
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--border);
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 0 0 40px;
+  animation: slideUp .25s ease;
+}
+@keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+.drawer-handle {
+  width: 36px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 12px auto 0;
+}
+.drawer-title {
+  font-size: 15px; font-weight: 800;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.drawer-body { padding: 16px 18px 0; }
+.drawer-actions {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 14px 18px 0;
+}
+
+/* ── Buttons ── */
+.btn {
+  border: none; border-radius: var(--rs);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px; font-weight: 700;
+  padding: 14px 18px;
+  cursor: pointer; transition: all .12s;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: linear-gradient(135deg, var(--accent), #7b5fff); color: #fff; }
+.btn-secondary { background: var(--surface2); border: 1px solid var(--border); color: var(--dim); }
+.btn-send {
+  background: linear-gradient(135deg, var(--accent-g), #00a86b);
+  color: #0a1a12; font-size: 15px; padding: 16px;
+}
+.btn-send:disabled { opacity: .45; pointer-events: none; }
+
+/* ── Notes ── */
+.notes-ta {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rs);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px; padding: 12px 14px;
+  width: 100%; min-height: 80px;
+  resize: none; outline: none;
+  transition: border-color .15s;
+}
+.notes-ta:focus { border-color: var(--accent); }
+
+/* ── Send bar ── */
+.send-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(10,12,16,.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+}
+
+/* ── Status log ── */
+.log-list { display: flex; flex-direction: column; gap: 6px; }
+.log-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rs);
+  padding: 10px 12px;
+  font-size: 12px; color: var(--dim);
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.log-item .log-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  margin-top: 4px; flex-shrink: 0;
+}
+.log-ok   .log-dot { background: var(--accent-g); }
+.log-err  .log-dot { background: var(--danger); }
+.log-pend .log-dot { background: var(--warn); }
+.log-item .log-text { flex: 1; line-height: 1.4; }
+.log-time { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+
+.empty-msg {
+  text-align: center; color: var(--muted);
+  font-size: 12px; font-style: italic; padding: 16px 0;
+}
+
+/* ── Sending overlay ── */
+.sending-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(10,12,16,.8);
+  z-index: 300; align-items: center; justify-content: center;
+  flex-direction: column; gap: 14px;
+}
+.sending-overlay.show { display: flex; }
+.spin {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent-g);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.send-label { font-size: 14px; font-weight: 600; color: var(--dim); }
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<header class="topbar">
+  <div class="tb-icon">📊</div>
+  <div class="tb-info">
+    <h1>Tracker Ventas</h1>
+    <p>Actividad comercial diaria</p>
+  </div>
+  <div class="tb-right">
+    <div class="tb-time" id="clock">--:--</div>
+    <div class="tb-date" id="dateLabel">--</div>
+    <div class="tb-week" id="weekLabel">--</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── Visitas ── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="sh-icon ic-blue">👥</div>
+      <h2>Visitas del día</h2>
+    </div>
+    <div class="section-body">
+      <div class="counters">
+        <div class="counter">
+          <span class="clabel">Nuevos Prospectos</span>
+          <div class="cnum blue" id="cntNew">0</div>
+          <div class="cbtn-row">
+            <button class="cbtn minus" onclick="chg('new',-1)">−</button>
+            <button class="cbtn plus"  onclick="chg('new', 1)">+</button>
+          </div>
+        </div>
+        <div class="counter">
+          <span class="clabel">Clientes Regulares</span>
+          <div class="cnum green" id="cntReg">0</div>
+          <div class="cbtn-row">
+            <button class="cbtn minus" onclick="chg('reg',-1)">−</button>
+            <button class="cbtn plus"  onclick="chg('reg', 1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Contactos ── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="sh-icon ic-green">📇</div>
+      <h2>Contactos del día</h2>
+      <span class="badge" id="cntBadge">0</span>
+    </div>
+    <div class="section-body">
+      <div class="contact-list" id="contactList">
+        <p class="empty-msg">Sin contactos registrados hoy</p>
+      </div>
+      <button class="btn-add" onclick="openDrawer()">＋ Agregar contacto</button>
+    </div>
+  </div>
+
+  <!-- ── Notas del día ── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="sh-icon ic-warn">📝</div>
+      <h2>Notas del día</h2>
+    </div>
+    <div class="section-body">
+      <textarea class="notes-ta" id="notasDia" placeholder="Observaciones, acuerdos, pendientes…" oninput="save()"></textarea>
+    </div>
+  </div>
+
+  <!-- ── Log de envíos ── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="sh-icon ic-blue">🗂</div>
+      <h2>Registros enviados</h2>
+      <span class="badge" id="logBadge">0</span>
+    </div>
+    <div class="section-body">
+      <div class="log-list" id="logList">
+        <p class="empty-msg">Aún no se han enviado registros hoy</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── Send bar ── -->
+<div class="send-bar">
+  <button class="btn btn-send" id="btnSend" onclick="enviar()">
+    ☁️ Guardar en Google Sheets
+  </button>
+</div>
+
+<!-- ── Drawer: agregar contacto ── -->
+<div class="drawer-overlay" id="drawerOverlay">
+  <div class="drawer" id="drawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-title">📇 Nuevo contacto</div>
+    <div class="drawer-body">
+      <div class="field">
+        <label>Nombre del negocio</label>
+        <input type="text" id="dNegocio" placeholder="Tienda El Sol">
+      </div>
+      <div class="field">
+        <label>Tipo de cliente</label>
+        <select id="dTipo">
+          <option value="Prospecto">Prospecto nuevo</option>
+          <option value="Regular">Cliente regular</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Nombre del contacto</label>
+        <input type="text" id="dContacto" placeholder="Nombre completo">
+      </div>
+      <div class="field">
+        <label>Teléfono</label>
+        <input type="tel" id="dTel" placeholder="55 1234 5678" inputmode="tel">
+      </div>
+      <div class="field">
+        <label>Correo electrónico</label>
+        <input type="email" id="dEmail" placeholder="correo@ejemplo.com" inputmode="email">
+      </div>
+      <div class="field">
+        <label>Dirección de entrega</label>
+        <input type="text" id="dDir" placeholder="Calle, número, colonia, ciudad">
+      </div>
+      <div class="field">
+        <label>¿Solicitó muestras?</label>
+        <div class="tog-row">
+          <button type="button" class="tog" id="dTogSi" onclick="setMuestras(true)">
+            <span class="ti">✅</span>Sí
+          </button>
+          <button type="button" class="tog" id="dTogNo" onclick="setMuestras(false)">
+            <span class="ti">❌</span>No
+          </button>
+        </div>
+        <input type="text" id="dMuestrasD" placeholder="¿Qué muestras? Ej: 3 vasos 12oz…" style="display:none;">
+      </div>
+      <div class="field">
+        <label>Notas</label>
+        <textarea id="dNota" placeholder="Acuerdos, productos de interés…"></textarea>
+      </div>
+    </div>
+    <div class="drawer-actions">
+      <button class="btn btn-secondary" onclick="closeDrawer()">Cancelar</button>
+      <button class="btn btn-primary" onclick="addContact()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Sending overlay ── -->
+<div class="sending-overlay" id="sendingOverlay">
+  <div class="spin"></div>
+  <div class="send-label">Enviando a Google Sheets…</div>
+</div>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzdIyVB2MsuBu3Hmcm9DfNnoIPunU9WnIIZpPofUDhJedoKeC524xthdEDVaNW5eFlu5Q/exec';
+
+// ── State ────────────────────────────────────────────────────────────────────
+const S = { new: 0, reg: 0, contacts: [], notasDia: '' };
+let modalMuestras = null;
+let sendLog = [];
+
+// ── Clock ────────────────────────────────────────────────────────────────────
+function tick() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${hh}:${mm}`;
+
+  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  document.getElementById('dateLabel').textContent =
+    `${days[now.getDay()]} ${now.getDate()} ${months[now.getMonth()]}`;
+  document.getElementById('weekLabel').textContent = 'Semana ' + getWeekKey();
+
+  // Recordatorio 21:00
+  if (now.getHours() === 21 && now.getMinutes() === 0) {
+    const key = `reminded_${now.toDateString()}`;
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, '1');
+      showBanner('¡Son las 21:00! Guarda el registro del día ☁️', 8000);
+    }
+  }
+}
+setInterval(tick, 1000);
+tick();
+
+// ── Week key ─────────────────────────────────────────────────────────────────
+function getWeekKey() {
+  const d = new Date();
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  const mon = new Date(d); mon.setDate(d.getDate() + diff);
+  return mon.toISOString().slice(0,10);
+}
+
+function getWeekRange() {
+  const monStr = getWeekKey();
+  const mon = new Date(monStr + 'T12:00:00');
+  const fri = new Date(mon); fri.setDate(mon.getDate() + 4);
+  const f = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+  return `${f(mon)} – ${f(fri)}/${fri.getFullYear()}`;
+}
+
+// ── Persist ───────────────────────────────────────────────────────────────────
+function save() {
+  S.notasDia = document.getElementById('notasDia').value;
+  localStorage.setItem('tv_state', JSON.stringify({ ...S, date: new Date().toDateString() }));
+  localStorage.setItem('tv_log', JSON.stringify(sendLog));
+}
+
+function load() {
+  const raw = localStorage.getItem('tv_state');
+  if (raw) {
+    const d = JSON.parse(raw);
+    // Solo restaurar si es del mismo día
+    if (d.date === new Date().toDateString()) {
+      Object.assign(S, d);
+    }
+  }
+  const logRaw = localStorage.getItem('tv_log');
+  if (logRaw) sendLog = JSON.parse(logRaw);
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render() {
+  document.getElementById('cntNew').textContent = S.new;
+  document.getElementById('cntReg').textContent = S.reg;
+  document.getElementById('notasDia').value = S.notasDia || '';
+  document.getElementById('cntBadge').textContent = S.contacts.length;
+
+  const list = document.getElementById('contactList');
+  list.innerHTML = S.contacts.length === 0
+    ? '<p class="empty-msg">Sin contactos registrados hoy</p>'
+    : S.contacts.map((c,i) => `
+      <div class="cc">
+        <div class="cc-top">
+          <div>
+            <div class="cc-name">${c.contacto || c.negocio || '—'}</div>
+            <div class="cc-biz">${[c.negocio, c.tipo].filter(Boolean).join(' · ')}</div>
+          </div>
+          <button class="cc-del" onclick="delContact(${i})">✕</button>
+        </div>
+        <div class="cc-meta">
+          ${c.tel       ? `<span class="cc-chip">📞 ${c.tel}</span>` : ''}
+          ${c.email     ? `<span class="cc-chip">✉️ ${c.email}</span>` : ''}
+          ${c.dir       ? `<span class="cc-chip full">📍 ${c.dir}</span>` : ''}
+          ${c.muestras === true  ? `<span class="cc-chip green full">🧪 ${c.muestrasD || 'Muestras solicitadas'}</span>` : ''}
+          ${c.muestras === false ? `<span class="cc-chip full" style="color:var(--muted)">🧪 Sin muestras</span>` : ''}
+          ${c.nota      ? `<span class="cc-chip full" style="color:var(--muted)">💬 ${c.nota}</span>` : ''}
+          <span class="cc-chip full" style="color:var(--muted);font-size:10px;">🕐 ${c.hora}</span>
+        </div>
+      </div>`).join('');
+
+  renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('logList');
+  const badge = document.getElementById('logBadge');
+  badge.textContent = sendLog.length;
+  el.innerHTML = sendLog.length === 0
+    ? '<p class="empty-msg">Aún no se han enviado registros hoy</p>'
+    : [...sendLog].reverse().map(l => `
+      <div class="log-item log-${l.status}">
+        <div class="log-dot"></div>
+        <div class="log-text">${l.msg}</div>
+        <div class="log-time">${l.time}</div>
+      </div>`).join('');
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+function chg(type, delta) {
+  S[type] = Math.max(0, S[type] + delta);
+  document.getElementById(type === 'new' ? 'cntNew' : 'cntReg').textContent = S[type];
+  save();
+}
+
+// ── Drawer ────────────────────────────────────────────────────────────────────
+function openDrawer() {
+  ['dNegocio','dContacto','dTel','dEmail','dDir','dMuestrasD','dNota'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('dTipo').value = 'Prospecto';
+  modalMuestras = null;
+  document.getElementById('dTogSi').className = 'tog';
+  document.getElementById('dTogNo').className = 'tog';
+  document.getElementById('dMuestrasD').style.display = 'none';
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+function closeDrawer() { document.getElementById('drawerOverlay').classList.remove('open'); }
+
+document.getElementById('drawerOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeDrawer();
+});
+
+function setMuestras(val) {
+  modalMuestras = modalMuestras === val ? null : val;
+  document.getElementById('dTogSi').className = 'tog' + (modalMuestras === true  ? ' yes' : '');
+  document.getElementById('dTogNo').className = 'tog' + (modalMuestras === false ? ' no'  : '');
+  document.getElementById('dMuestrasD').style.display = modalMuestras === true ? 'block' : 'none';
+}
+
+function addContact() {
+  const now = new Date();
+  const hora = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const c = {
+    negocio:   document.getElementById('dNegocio').value.trim(),
+    tipo:      document.getElementById('dTipo').value,
+    contacto:  document.getElementById('dContacto').value.trim(),
+    tel:       document.getElementById('dTel').value.trim(),
+    email:     document.getElementById('dEmail').value.trim(),
+    dir:       document.getElementById('dDir').value.trim(),
+    muestras:  modalMuestras,
+    muestrasD: document.getElementById('dMuestrasD').value.trim(),
+    nota:      document.getElementById('dNota').value.trim(),
+    hora,
+  };
+  if (!c.contacto && !c.negocio) { showBanner('Agrega al menos un nombre o negocio'); return; }
+  S.contacts.push(c);
+  render(); save();
+  closeDrawer();
+  showBanner('Contacto agregado ✓', 2000);
+}
+
+function delContact(i) {
+  S.contacts.splice(i, 1);
+  render(); save();
+}
+
+// ── Enviar a Sheets ───────────────────────────────────────────────────────────
+async function enviar() {
+  const btn = document.getElementById('btnSend');
+  const overlay = document.getElementById('sendingOverlay');
+  btn.disabled = true;
+  overlay.classList.add('show');
+
+  const now = new Date();
+  const hora = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  const payload = {
+    semana:    getWeekRange(),
+    nuevos:    S.new,
+    regulares: S.reg,
+    notasDia:  document.getElementById('notasDia').value,
+    contacts:  S.contacts.map(c => ({
+      negocio:         c.negocio,
+      tipo:            c.tipo,
+      contacto:        c.contacto,
+      tel:             c.tel,
+      email:           c.email,
+      direccion:       c.dir,
+      muestras:        c.muestras,
+      muestrasDetalle: c.muestrasD,
+      nota:            c.nota,
+      horaRegistro:    c.hora,
+    })),
+  };
+
+  try {
+    // Google Apps Script requiere no-cors para POST desde HTML estático
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    const nContacts = S.contacts.length;
+    sendLog.push({
+      status: 'ok',
+      msg: `Enviado: ${nContacts} contacto${nContacts !== 1 ? 's' : ''}, ${S.new} prospectos, ${S.reg} regulares`,
+      time: hora,
+    });
+    showBanner('✅ Guardado en Google Sheets', 3000);
+
+  } catch (err) {
+    sendLog.push({
+      status: 'err',
+      msg: `Error al enviar: ${err.message}`,
+      time: hora,
+    });
+    showBanner('❌ Error de conexión — revisa internet', 4000);
+  }
+
+  save();
+  render();
+  overlay.classList.remove('show');
+  btn.disabled = false;
+}
+
+// ── Banner toast ──────────────────────────────────────────────────────────────
+let bannerTimer = null;
+function showBanner(msg, duration = 3000) {
+  let b = document.getElementById('banner');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'banner';
+    b.style.cssText = `
+      position:fixed; top:74px; left:50%; transform:translateX(-50%);
+      background:var(--surface3); border:1px solid var(--border);
+      color:var(--text); font-size:13px; font-weight:600;
+      padding:10px 18px; border-radius:20px; z-index:400;
+      white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.4);
+      transition: opacity .3s;
+      font-family:'Plus Jakarta Sans',sans-serif;
+    `;
+    document.body.appendChild(b);
+  }
+  b.textContent = msg;
+  b.style.opacity = '1';
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => b.style.opacity = '0', duration);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+load();
+render();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registrado:', reg.scope))
+      .catch(err => console.warn('SW error:', err));
+  });
+}
+
+// Prompt de instalación Android
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Mostrar banner de instalación después de 3 segundos
+  setTimeout(() => {
+    if (deferredPrompt) showInstallBanner();
+  }, 3000);
+});
+
+function showInstallBanner() {
+  const b = document.createElement('div');
+  b.id = 'installBanner';
+  b.style.cssText = `
+    position:fixed; bottom:90px; left:14px; right:14px;
+    background:#1a1e28; border:1px solid #4f8eff;
+    border-radius:14px; padding:14px 16px;
+    display:flex; align-items:center; gap:12px;
+    z-index:500; box-shadow:0 8px 32px rgba(0,0,0,.5);
+    font-family:'Plus Jakarta Sans',sans-serif;
+    animation: fadeUp .3s ease;
+  `;
+  b.innerHTML = `
+    <div style="font-size:28px;">📲</div>
+    <div style="flex:1;">
+      <div style="font-size:13px;font-weight:700;color:#e6e9f4;">Instalar como app</div>
+      <div style="font-size:11px;color:#5a6180;margin-top:2px;">Agregar Tracker Ventas a tu pantalla de inicio</div>
+    </div>
+    <button onclick="installApp()" style="background:linear-gradient(135deg,#4f8eff,#7b5fff);border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:700;padding:8px 14px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">Instalar</button>
+    <button onclick="document.getElementById('installBanner').remove()" style="background:none;border:none;color:#5a6180;font-size:18px;cursor:pointer;padding:0 4px;">✕</button>
+  `;
+  document.body.appendChild(b);
+}
+
+async function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  const banner = document.getElementById('installBanner');
+  if (banner) banner.remove();
+}
+</script>
+</body>
+</html>
